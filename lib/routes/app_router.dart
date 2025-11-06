@@ -37,7 +37,7 @@ class AppRouter {
         return MaterialPageRoute(
           builder: (_) => Scaffold(
             body: Center(
-              child: Text('No se encontró la ruta: ${settings.name}'),
+              child: Text('No se encontró la ruta: ${settings.name}'), // Corregido para asegurar que esté en español
             ),
           ),
         );

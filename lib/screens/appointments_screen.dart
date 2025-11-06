@@ -15,7 +15,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Appointments'),
+        title: Text('Citas'),
       ),
       body: StreamBuilder<List<Appointment>>(
         stream: _firestoreService.getAppointments(),
@@ -24,7 +24,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
             return Text('Error: ${snapshot.error}');
           }
           if (!snapshot.hasData) {
-            return CircularProgressIndicator();
+            return Center(child: CircularProgressIndicator());
           }
           List<Appointment> appointments = snapshot.data!;
           return ListView.builder(
@@ -33,26 +33,26 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
               Appointment appointment = appointments[index];
               return ListTile(
                 title: Text(appointment.reason),
-                subtitle: Text('${DateFormat.yMd().format(appointment.date)} at ${DateFormat.jm().format(appointment.startTime)}'),
+                subtitle: Text(DateFormat.yMd().add_jm().format(appointment.startTime)),
                 trailing: IconButton(
                   icon: Icon(Icons.delete),
                   onPressed: () {
                     showDialog(
                       context: context,
                       builder: (context) => AlertDialog(
-                        title: Text('Confirm Delete'),
-                        content: Text('Are you sure you want to delete this appointment?'),
+                        title: Text('Borrar Cita'),
+                        content: Text('¿Está seguro que quiere borrar su cita?'),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(context),
-                            child: Text('Cancel'),
+                            child: Text('Cancelar'),
                           ),
                           TextButton(
                             onPressed: () {
                               _firestoreService.deleteAppointment(appointment.id!);
                               Navigator.pop(context);
                             },
-                            child: Text('Delete'),
+                            child: Text('Borrar'),
                           ),
                         ],
                       ),
@@ -73,132 +73,186 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
   }
 
   void _showAppointmentDialog({Appointment? appointment}) {
-    final _formKey = GlobalKey<FormState>();
-    String patientId = appointment?.patientId ?? '';
-    String doctorId = appointment?.doctorId ?? '';
-    DateTime date = appointment?.date ?? DateTime.now();
-    DateTime startTime = appointment?.startTime ?? DateTime.now();
-    DateTime endTime = appointment?.endTime ?? DateTime.now().add(Duration(hours: 1));
-    String reason = appointment?.reason ?? '';
-
     showDialog(
       context: context,
       builder: (context) {
-        return StatefulBuilder(builder: (context, setState) {
-          return AlertDialog(
-            title: Text(appointment == null ? 'New Appointment' : 'Edit Appointment'),
-            content: Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      initialValue: patientId,
-                      decoration: InputDecoration(labelText: 'Patient ID'),
-                      onSaved: (value) => patientId = value!,
-                    ),
-                    TextFormField(
-                      initialValue: doctorId,
-                      decoration: InputDecoration(labelText: 'Doctor ID'),
-                      onSaved: (value) => doctorId = value!,
-                    ),
-                    TextFormField(
-                      initialValue: reason,
-                      decoration: InputDecoration(labelText: 'Reason'),
-                      onSaved: (value) => reason = value!,
-                    ),
-                    ListTile(
-                      title: Text("Date: ${DateFormat.yMd().format(date)}"),
-                      trailing: Icon(Icons.calendar_today),
-                      onTap: () async {
-                        final pickedDate = await showDatePicker(
-                          context: context,
-                          initialDate: date,
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(2101),
-                        );
-                        if (pickedDate != null && pickedDate != date) {
-                          setState(() {
-                            date = pickedDate;
-                          });
-                        }
-                      },
-                    ),
-                    ListTile(
-                      title: Text("Start Time: ${DateFormat.jm().format(startTime)}"),
-                      trailing: Icon(Icons.access_time),
-                      onTap: () async {
-                        final pickedTime = await showTimePicker(
-                          context: context,
-                          initialTime: TimeOfDay.fromDateTime(startTime),
-                        );
-                        if (pickedTime != null) {
-                          setState(() {
-                            startTime = DateTime(date.year, date.month, date.day, pickedTime.hour, pickedTime.minute);
-                          });
-                        }
-                      },
-                    ),
-                    ListTile(
-                      title: Text("End Time: ${DateFormat.jm().format(endTime)}"),
-                      trailing: Icon(Icons.access_time),
-                      onTap: () async {
-                        final pickedTime = await showTimePicker(
-                          context: context,
-                          initialTime: TimeOfDay.fromDateTime(endTime),
-                        );
-                        if (pickedTime != null) {
-                          setState(() {
-                            endTime = DateTime(date.year, date.month, date.day, pickedTime.hour, pickedTime.minute);
-                          });
-                        }
-                      },
-                    ),
-                  ],
-                ),
+        return _AppointmentDialog(
+          appointment: appointment,
+          firestoreService: _firestoreService,
+        );
+      },
+    );
+  }
+}
+
+class _AppointmentDialog extends StatefulWidget {
+  final Appointment? appointment;
+  final FirestoreService firestoreService;
+
+  const _AppointmentDialog({Key? key, this.appointment, required this.firestoreService}) : super(key: key);
+
+  @override
+  _AppointmentDialogState createState() => _AppointmentDialogState();
+}
+
+class _AppointmentDialogState extends State<_AppointmentDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late String _patientId;
+  String? _doctorId;
+  late DateTime _startTime;
+  late String _reason;
+
+  final List<String> _specialties = [
+    'Cardiologia',
+    'Dermatologia',
+    'Pediatria',
+    'Neurología',
+    'Ortopedia',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _patientId = widget.appointment?.patientId ?? '';
+    _doctorId = widget.appointment?.doctorId;
+    _startTime = widget.appointment?.startTime ?? DateTime.now();
+    _reason = widget.appointment?.reason ?? '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.appointment == null ? 'Nueva Cita' : 'Editar Cita'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                initialValue: _patientId,
+                decoration: InputDecoration(labelText: 'Nombre del Paciente'),
+                validator: (value) => value == null || value.isEmpty ? 'Campo requerido' : null,
+                onSaved: (value) => _patientId = value!,
               ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text('Cancel'),
+              DropdownButtonFormField<String>(
+                value: _doctorId,
+                decoration: InputDecoration(labelText: 'Especialidad'),
+                items: _specialties.map((String specialty) {
+                  return DropdownMenuItem<String>(
+                    value: specialty,
+                    child: Text(specialty),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _doctorId = value;
+                  });
+                },
+                validator: (value) => value == null ? 'Seleccione una especialidad' : null,
+                onSaved: (value) => _doctorId = value,
               ),
-              TextButton(
-                onPressed: () {
-                  if (_formKey.currentState!.validate()) {
-                    _formKey.currentState!.save();
-                    if (appointment == null) {
-                      _firestoreService.addAppointment(Appointment(
-                        patientId: patientId,
-                        doctorId: doctorId,
-                        date: date,
-                        startTime: startTime,
-                        endTime: endTime,
-                        reason: reason,
-                      ));
-                    } else {
-                      _firestoreService.updateAppointment(
-                          appointment.id!,
-                          Appointment(
-                            id: appointment.id,
-                            patientId: patientId,
-                            doctorId: doctorId,
-                            date: date,
-                            startTime: startTime,
-                            endTime: endTime,
-                            reason: reason,
-                          ));
+              TextFormField(
+                initialValue: _reason,
+                decoration: InputDecoration(labelText: 'Razón de la Cita'),
+                validator: (value) => value == null || value.isEmpty ? 'Campo requerido' : null,
+                onSaved: (value) => _reason = value!,
+              ),
+              ListTile(
+                title: Text("Fecha y Hora: ${DateFormat.yMd().add_jm().format(_startTime)}"),
+                trailing: Icon(Icons.calendar_today),
+                onTap: () async {
+                  final pickedDate = await showDatePicker(
+                    context: context,
+                    initialDate: _startTime,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime(2101),
+                    builder: (context, child) {
+                      return Theme(
+                        data: ThemeData.dark().copyWith(
+                          colorScheme: ColorScheme.dark(
+                            primary: Colors.cyan,
+                            onPrimary: Colors.black,
+                            surface: Colors.grey[800]!,
+                            onSurface: Colors.white,
+                          ),
+                          dialogBackgroundColor: Colors.grey[850],
+                        ),
+                        child: child!,
+                      );
+                    },
+                  );
+                  if (pickedDate != null) {
+                    final pickedTime = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay.fromDateTime(_startTime),
+                      builder: (context, child) {
+                        return Theme(
+                          data: ThemeData.dark().copyWith(
+                            colorScheme: ColorScheme.dark(
+                              primary: Colors.cyan,
+                              onPrimary: Colors.black,
+                              surface: Colors.grey[800]!,
+                              onSurface: Colors.white,
+                            ),
+                            dialogBackgroundColor: Colors.grey[850],
+                          ),
+                          child: child!,
+                        );
+                      },
+                    );
+                    if (pickedTime != null) {
+                      setState(() {
+                        _startTime = DateTime(
+                          pickedDate.year,
+                          pickedDate.month,
+                          pickedDate.day,
+                          pickedTime.hour,
+                          pickedTime.minute,
+                        );
+                      });
                     }
-                    Navigator.pop(context);
                   }
                 },
-                child: Text('Save'),
               ),
             ],
-          );
-        });
-      },
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Cancelar'),
+        ),
+        TextButton(
+          onPressed: () {
+            if (_formKey.currentState!.validate()) {
+              _formKey.currentState!.save();
+              if (widget.appointment == null) {
+                widget.firestoreService.addAppointment(Appointment(
+                  patientId: _patientId,
+                  doctorId: _doctorId!,
+                  startTime: _startTime,
+                  reason: _reason,
+                ));
+              } else {
+                widget.firestoreService.updateAppointment(
+                  widget.appointment!.id!,
+                  Appointment(
+                    id: widget.appointment!.id,
+                    patientId: _patientId,
+                    doctorId: _doctorId!,
+                    startTime: _startTime,
+                    reason: _reason,
+                  ),
+                );
+              }
+              Navigator.pop(context);
+            }
+          },
+          child: Text('Guardar'),
+        ),
+      ],
     );
   }
 }

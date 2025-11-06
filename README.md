@@ -1,259 +1,101 @@
-# doctor_appointment_app
+# App de Citas Médicas - Presentación del Proyecto
 
-Un proyecto de Flutter que implementa un sistema completo de autenticación de usuarios (registro, inicio de sesión y sesión de invitado) utilizando **Firebase Authentication**.
+## 1. Descripción General del Proyecto
 
-## Getting Started
+**Doctor Appointment App** es una aplicación móvil desarrollada con Flutter, diseñada para simplificar la gestión de citas médicas. El objetivo principal es ofrecer una plataforma intuitiva donde los pacientes puedan registrarse, iniciar sesión, gestionar su perfil y, a futuro, agendar citas con doctores.
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Este documento detalla la arquitectura, las tecnologías y las funcionalidades clave implementadas, sirviendo como guía para la presentación del proyecto.
 
 ---
 
-## ⚙️ Configuración de Firebase
+## 2. Pila Tecnológica
 
-La integración con Firebase es el núcleo de la autenticación de esta aplicación. La configuración se realiza en los siguientes pasos:
+La aplicación se construyó utilizando un conjunto de tecnologías modernas y eficientes:
 
-### 1. Inicialización en `main.dart`
-
-Antes de que la aplicación se ejecute, es crucial inicializar Firebase. Esto se hace en la función `main()` de manera asíncrona.
-
-- `WidgetsFlutterBinding.ensureInitialized()`: Garantiza que el motor de Flutter esté listo.
-- `Firebase.initializeApp()`: Conecta la app con tu proyecto de Firebase usando las credenciales específicas de la plataforma (Android, iOS, Web).
-
-```dart
-// C:/Users/cassi/IdeaProjects/doctor_appointment_app/lib/main.dart
-
-void main() async {
-  // Asegura que los bindings de Flutter estén inicializados.
-  WidgetsFlutterBinding.ensureInitialized();
-  // Inicializa Firebase para la plataforma actual.
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  runApp(const MyApp());
-}
-```
-
-### 2. Opciones de Configuración (`firebase_options.dart`)
-
-Este archivo, generado automáticamente por la herramienta `FlutterFire CLI`, contiene todas las claves de API y configuraciones necesarias para cada plataforma (web, android, ios, etc.). Es la forma en que `Firebase.initializeApp` sabe a qué proyecto conectarse.
-
-```dart
-// C:/Users/cassi/IdeaProjects/doctor_appointment_app/lib/firebase_options.dart
-
-class DefaultFirebaseOptions {
-  static FirebaseOptions get currentPlatform {
-    // ... lógica para devolver la configuración correcta
-  }
-
-  static const FirebaseOptions web = FirebaseOptions(...);
-  static const FirebaseOptions android = FirebaseOptions(...);
-  static const FirebaseOptions ios = FirebaseOptions(...);
-  // ... y otras plataformas
-}
-```
-
-### 3. Dependencias en `pubspec.yaml`
-
-Para que todo esto funcione, se agregaron los siguientes paquetes de Firebase:
-
-```yaml
-# C:/Users/cassi/IdeaProjects/doctor_appointment_app/pubspec.yaml
-
-dependencies:
-  flutter:
-    sdk: flutter
-  # ... otras dependencias
-  firebase_core: ^2.32.0 # Paquete principal para la funcionalidad de Firebase
-  firebase_auth: ^4.20.0 # Paquete para los servicios de autenticación
-```
+-   **Frontend**: Flutter y Dart para una interfaz de usuario nativa y de alto rendimiento en iOS y Android.
+-   **Backend (BaaS)**: Firebase, una plataforma de Google que proporciona servicios esenciales:
+    -   **Firebase Authentication**: Para gestionar el registro, inicio y cierre de sesión de usuarios.
+    -   **Cloud Firestore**: Como base de datos NoSQL para almacenar y sincronizar los datos de la aplicación en tiempo real.
 
 ---
 
-## 🔐 Flujo de Autenticación
+## 3. Arquitectura y Estructura
 
-El flujo de la aplicación está diseñado para reaccionar al estado de autenticación del usuario en tiempo real.
+El proyecto sigue un principio de **separación de conceptos**, organizando el código en directorios específicos para mejorar la mantenibilidad y escalabilidad:
 
-### 1. `AuthGate` - La Puerta de Entrada
+-   `lib/`: Directorio principal del código Dart.
+    -   `auth/`: Contiene la lógica de autenticación, como el `AuthGate` que decide qué pantalla mostrar según el estado de la sesión.
+    -   `login/`: Widgets y lógica para las pantallas de `Login` y `Register`.
+    -   `screens/`: Pantallas principales de la aplicación, como `HomeScreen` y `ProfileScreen`.
+    -   `profile/`: Widgets específicos para la página de perfil.
+    -   `routes/`: Define el sistema de navegación y las rutas de la aplicación (`AppRouter`).
+    -   `main.dart`: Punto de entrada de la aplicación, donde se inicializa Firebase y se configura `MaterialApp`.
 
-`auth/auth_gate.dart` actúa como el controlador principal de la navegación inicial. Utiliza un `StreamBuilder` para escuchar los cambios en el estado de autenticación del usuario.
+---
 
-- **Stream**: `FirebaseAuth.instance.authStateChanges()` emite un nuevo valor (`User` o `null`) cada vez que un usuario inicia o cierra sesión.
-- **Lógica**:
-  - Si el `snapshot` del stream contiene datos (`snapshot.hasData`), significa que hay un usuario activo, y se muestra la `HomeScreen`.
-  - Si no, el usuario es dirigido a `LoginOrRegister` para que inicie sesión o se registre.
+## 4. Flujo de Autenticación
 
-```dart
-// C:/Users/cassi/IdeaProjects/doctor_appointment_app/lib/auth/auth_gate.dart
+La autenticación es una característica central. El flujo se diseñó para ser seguro y ofrecer una experiencia de usuario fluida.
 
-class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
+### a. Interfaz de Usuario (Login y Registro)
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          // Si el usuario está autenticado
-          if (snapshot.hasData) {
-            return const HomeScreen();
-          }
-          // Si el usuario no está autenticado
-          return const LoginOrRegister();
-        },
-      ),
-    );
-  }
-}
-```
+-   **Widgets Clave**:
+    -   `Form` y `TextFormField`: Para crear formularios robustos que capturan las entradas del usuario (email, contraseña).
+    -   `ElevatedButton`: Para disparar las acciones de inicio de sesión o registro.
+    -   `SingleChildScrollView`: Para asegurar que la interfaz sea adaptable a diferentes tamaños de pantalla y evitar desbordamientos visuales.
+-   **Importancia**: Estos widgets son la base para construir cualquier formulario en aplicaciones reales, permitiendo una captura de datos estructurada y validada.
 
-### 2. `LoginOrRegister` - El Intercambiador de Páginas
+### b. Validación de Formularios
 
-`auth/login_or_register.dart` es un widget simple con estado que decide si mostrar la pantalla de `LoginScreen` o `RegisterScreen`.
+-   **Implementación**: Se utiliza la propiedad `validator` de `TextFormField` para definir reglas de validación.
+-   **Ejemplos**:
+    -   **Campo obligatorio**: `if (value == null || value.isEmpty) { return 'Este campo es requerido'; }`
+    -   **Formato de correo**: Se usa una expresión regular para asegurar que el texto ingresado sea un email válido.
+    -   **Longitud de contraseña**: Se verifica que la contraseña cumpla con un mínimo de caracteres.
 
-- Mantiene un booleano `showLoginPage`.
-- La función `togglePages()` invierte el valor de ese booleano, causando que la UI se reconstruya para mostrar la otra pantalla.
-- Esta función se pasa como un callback a las pantallas de login y registro para que puedan controlarlo.
+### c. Integración con Firebase Authentication
 
-```dart
-// C:/Users/cassi/IdeaProjects/doctor_appointment_app/lib/auth/login_or_register.dart
+-   **Registro**: Se utiliza `FirebaseAuth.instance.createUserWithEmailAndPassword()` para crear un nuevo usuario.
+-   **Inicio de Sesión**: Se invoca a `FirebaseAuth.instance.signInWithEmailAndPassword()` para autenticar a un usuario existente.
+-   **Cierre de Sesión**: Una simple llamada a `FirebaseAuth.instance.signOut()` finaliza la sesión del usuario.
 
-class _LoginOrRegisterState extends State<LoginOrRegister> {
-  bool showLoginPage = true;
+### d. Gestión del Estado de Sesión (AuthGate)
 
-  void togglePages() {
-    setState(() {
-      showLoginPage = !showLoginPage;
-    });
-  }
+-   **Mecanismo**: El widget `AuthGate` utiliza un `StreamBuilder` que escucha el stream `FirebaseAuth.instance.authStateChanges()`.
+-   **Funcionalidad**: Este stream emite un objeto `User` si el usuario está autenticado o `null` si no lo está. El `AuthGate` actúa como un "guardia", mostrando la pantalla de `LoginOrRegister` o el `MainLayout` (la app principal) según el estado de la sesión.
 
-  @override
-  Widget build(BuildContext context) {
-    return showLoginPage 
-        ? LoginScreen(showRegisterPage: togglePages) 
-        : RegisterScreen(showLoginPage: togglePages);
-  }
-}
-```
+---
 
-### 3. `LoginScreen` - Inicio de Sesión
+## 5. Navegación y Rutas
 
-`login/login_screen.dart` contiene la UI y la lógica para que el usuario acceda.
+Una navegación bien definida es crucial para la estructura de la aplicación.
 
-- **Controladores**: Usa `TextEditingController` para capturar el email y la contraseña.
-- **Estado de Carga**: Un booleano `_isLoading` se usa para deshabilitar el botón de inicio de sesión y mostrar un `CircularProgressIndicator` mientras se procesa la solicitud, mejorando la experiencia de usuario.
-- **Lógica de Inicio de Sesión (`_signInWithEmailAndPassword`)**:
-  - Llama a `_auth.signInWithEmailAndPassword`.
-  - Utiliza un bloque `try-catch` para manejar `FirebaseAuthException`. Se muestran mensajes de error específicos y amigables al usuario (ej. "Contraseña incorrecta", "Usuario no encontrado") usando un `SnackBar`.
-  - El bloque `finally` asegura que `_isLoading` se restablezca a `false` tanto si la operación tiene éxito como si falla.
-- **Inicio Anónimo (`_signInAnonymously`)**: Llama a `_auth.signInAnonymously()` para crear una sesión de invitado temporal.
+### a. Sistema de Rutas Centralizado
 
-```dart
-// C:/Users/cassi/IdeaProjects/doctor_appointment_app/lib/login/login_screen.dart
+-   **Configuración**: En `main.dart`, `MaterialApp` se configura con `onGenerateRoute: AppRouter.onGenerateRoute`.
+-   **`AppRouter`**: Esta clase centraliza la lógica de navegación. Un `switch` evalúa el nombre de la ruta solicitada y devuelve el `MaterialPageRoute` correspondiente. Esto hace que añadir o modificar rutas sea sencillo y evita la lógica de navegación dispersa por la aplicación.
 
-Future<void> _signInWithEmailAndPassword() async {
-  // ... validación de campos vacíos
-  setState(() => _isLoading = true);
+### b. Flujo de Navegación Protegido
 
-  try {
-    await _auth.signInWithEmailAndPassword(
-      email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
-    );
-    // La navegación es manejada por AuthGate
-  } on FirebaseAuthException catch (e) {
-    String message;
-    switch (e.code) {
-      case 'user-not-found': message = 'No se encontró un usuario con ese correo.'; break;
-      case 'wrong-password': message = 'La contraseña es incorrecta.'; break;
-      default: message = 'Ocurrió un error. Inténtalo de nuevo.';
-    }
-    _showErrorSnackbar(message);
-  } finally {
-    if (mounted) {
-      setState(() => _isLoading = false);
-    }
-  }
-}
-```
+-   La combinación del `AuthGate` como ruta inicial y el `AppRouter` para las rutas internas crea un flujo de navegación seguro. Los usuarios no pueden acceder a las pantallas principales (como el perfil o el home) simplemente escribiendo su URL, ya que el `AuthGate` siempre validará primero su estado de autenticación.
 
-### 4. `RegisterScreen` - Creación de Cuenta
+---
 
-`login/register_screen.dart` permite a los nuevos usuarios crear una cuenta.
+## 6. Gestión de Datos
 
-- **Validación**: Antes de llamar a Firebase, comprueba si las contraseñas introducidas coinciden.
-- **Lógica de Registro (`_signUp`)**:
-  - Llama a `_auth.createUserWithEmailAndPassword`.
-  - Al igual que en el login, maneja `FirebaseAuthException` para errores comunes como `email-already-in-use` o `weak-password`.
-  - Si el registro es exitoso, `AuthGate` detectará automáticamente el nuevo estado de autenticación y redirigirá al usuario a `HomeScreen`.
+Firestore almacena y sincroniza los datos de la aplicación en tiempo real.
 
-```dart
-// C:/Users/cassi/IdeaProjects/doctor_appointment_app/lib/login/register_screen.dart
+### a. Estructura de la Base de Datos
 
-Future<void> _signUp() async {
-  if (_passwordController.text.trim() != _confirmPasswordController.text.trim()) {
-    _showErrorSnackbar("Las contraseñas no coinciden.");
-    return;
-  }
+-   **Modelo NoSQL**: Firestore organiza los datos en **colecciones** de **documentos**.
+-   **Colección `users`**: En este proyecto, se utiliza una colección `users`. Cada vez que un usuario se registra, se crea un nuevo documento en esta colección. El ID del documento corresponde al UID del usuario en Firebase Authentication.
+-   **Ventajas**: Este modelo es flexible y permite almacenar datos dinámicos (como información de perfil, y en el futuro, citas) sin necesidad de un esquema rígido.
 
-  setState(() => _isLoading = true);
+### b. Operaciones CRUD (Crear, Leer, Actualizar, Eliminar)
 
-  try {
-    await _auth.createUserWithEmailAndPassword(
-      email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
-    );
-    // La navegación se manejará automáticamente por el AuthGate
-  } on FirebaseAuthException catch (e) {
-    // ... manejo de errores similar al login
-  } finally {
-    if (mounted) {
-      setState(() => _isLoading = false);
-    }
-  }
-}
-```
+-   **Create**: Al registrarse un usuario, se crea un documento en la colección `users` con su email y otros datos iniciales.
+-   **Read**: La pantalla de perfil (`ProfileScreen`) lee los datos del documento del usuario actual para mostrar su información.
+-   **Update**: Se podría implementar fácilmente una función para que el usuario actualice su nombre, foto de perfil, etc.
+-   **Delete**: Al eliminar un usuario, también se borraría su documento correspondiente en Firestore.
 
-### 5. `HomeScreen` - Pantalla Principal
-
-`home_screen.dart` es la pantalla a la que llega el usuario tras autenticarse.
-
-- **Datos del Usuario**: Obtiene la información del usuario actual a través de `FirebaseAuth.instance.currentUser`. Muestra el email del usuario o "Invitado" si la sesión es anónima.
-- **Cerrar Sesión**: Un `IconButton` en la `AppBar` llama a `FirebaseAuth.instance.signOut()`. Esta acción provoca que el stream de `AuthGate` emita un valor `null`, redirigiendo al usuario de vuelta a la pantalla de login.
-
-```dart
-// C:/Users/cassi/IdeaProjects/doctor_appointment_app/lib/home_screen.dart
-
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Página Principal'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => FirebaseAuth.instance.signOut(),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Text('¡Bienvenido!\nHas iniciado sesión como:\n${user?.email ?? 'Invitado'}'),
-      ),
-    );
-  }
-}
-```
+---

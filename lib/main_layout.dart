@@ -38,22 +38,22 @@ class _MainLayoutState extends State<MainLayout> {
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             activeIcon: Icon(Icons.home),
-            label: 'Inicio',
+            label: 'Inicio', // Home
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.calendar_today_outlined),
             activeIcon: Icon(Icons.calendar_today),
-            label: 'Citas',
+            label: 'Citas', // Appointments
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.message_outlined),
             activeIcon: Icon(Icons.message),
-            label: 'Mensajes',
+            label: 'Mensajes', // Messages
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.settings_outlined),
             activeIcon: Icon(Icons.settings),
-            label: 'Configuración',
+            label: 'Configuración', // Settings
           ),
         ],
         currentIndex: _selectedIndex,
