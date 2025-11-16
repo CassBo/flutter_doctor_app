@@ -14,6 +14,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final _nameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
+  String? _selectedRole;
 
   User? get currentUser => FirebaseAuth.instance.currentUser;
 
@@ -35,6 +36,7 @@ class _ProfilePageState extends State<ProfilePage> {
           _nameController.text = userData?['name'] ?? '';
           _lastNameController.text = userData?['lastName'] ?? '';
           _emailController.text = currentUser!.email ?? '';
+          _selectedRole = userData?['role'] ?? 'Paciente';
         });
       }
     }
@@ -50,6 +52,7 @@ class _ProfilePageState extends State<ProfilePage> {
           'name': _nameController.text,
           'lastName': _lastNameController.text,
           'email': _emailController.text,
+          'role': _selectedRole,
         }, SetOptions(merge: true));
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Perfil actualizado con éxito')),
@@ -92,6 +95,22 @@ class _ProfilePageState extends State<ProfilePage> {
                 controller: _emailController,
                 decoration: const InputDecoration(labelText: 'Correo Electrónico'),
                 enabled: false,
+              ),
+              const SizedBox(height: 20),
+              DropdownButtonFormField<String>(
+                value: _selectedRole,
+                decoration: const InputDecoration(labelText: 'Rol'),
+                items: ['Paciente', 'Médico']
+                    .map((label) => DropdownMenuItem(
+                          child: Text(label),
+                          value: label,
+                        ))
+                    .toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedRole = value;
+                  });
+                },
               ),
               const SizedBox(height: 20),
               ElevatedButton(

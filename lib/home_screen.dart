@@ -1,15 +1,40 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:doctor_appointment_app/routes/app_router.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  // Lista de especialistas
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String? _userRole;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchUserRole();
+  }
+
+  Future<void> _fetchUserRole() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      if (userDoc.exists) {
+        setState(() {
+          _userRole = userDoc.data()?['role'];
+        });
+      }
+    }
+  }
+
   final List<Map<String, dynamic>> specialists = const [
     {'name': 'Cardiología', 'icon': FontAwesomeIcons.heartPulse},
-    {'name': 'Dermatología', 'icon': FontAwesomeIcons.userDoctor}, // Icono genérico
+    {'name': 'Dermatología', 'icon': FontAwesomeIcons.userDoctor},
     {'name': 'Pediatría', 'icon': FontAwesomeIcons.baby},
     {'name': 'Neurología', 'icon': FontAwesomeIcons.brain},
     {'name': 'Ortopedia', 'icon': FontAwesomeIcons.bone},
@@ -20,6 +45,7 @@ class HomeScreen extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final isDoctor = _userRole == 'Médico';
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -29,7 +55,6 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 40),
-              // Cabecera con avatar y bienvenida
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -60,16 +85,18 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 32),
-
-              // Widgets de acción principal
               Row(
                 children: [
                   _buildActionCard(
                     context,
-                    icon: Icons.calendar_month,
-                    title: 'Agendar una Cita',
+                    icon: isDoctor ? Icons.dashboard : Icons.calendar_month,
+                    title: isDoctor ? 'Ver Citas' : 'Agendar una Cita',
                     onTap: () {
-                      Navigator.pushNamed(context, AppRoutes.appointments);
+                      if (isDoctor) {
+                        Navigator.pushNamed(context, '/dashboard');
+                      } else {
+                        Navigator.pushNamed(context, AppRoutes.appointments);
+                      }
                     },
                   ),
                   const SizedBox(width: 16),
@@ -84,8 +111,6 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 32),
-
-              // Sección de Especialistas
               Text(
                 'Especialistas',
                 style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
@@ -108,8 +133,6 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 32),
-
-              // Sección "Nuestros Doctores"
               Text(
                 'Nuestros Doctores',
                 style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
