@@ -9,9 +9,23 @@ class FirestoreService {
     return _db.collection('appointments').add(appointment.toFirestore());
   }
 
-  // Get a stream of appointments
-  Stream<List<Appointment>> getAppointments() {
-    return _db.collection('appointments').snapshots().map((snapshot) =>
+  // Get a stream of appointments for a patient
+  Stream<List<Appointment>> getAppointments({String? userId}) {
+    Query query = _db.collection('appointments');
+    if (userId != null) {
+      query = query.where('patientId', isEqualTo: userId);
+    }
+    return query.snapshots().map((snapshot) =>
+        snapshot.docs.map((doc) => Appointment.fromFirestore(doc)).toList());
+  }
+
+  // Get a stream of appointments for a doctor by specialty
+  Stream<List<Appointment>> getAppointmentsBySpecialty(String specialty) {
+    return _db
+        .collection('appointments')
+        .where('doctorId', isEqualTo: specialty)
+        .snapshots()
+        .map((snapshot) =>
         snapshot.docs.map((doc) => Appointment.fromFirestore(doc)).toList());
   }
 

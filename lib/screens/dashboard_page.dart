@@ -8,7 +8,7 @@ class DashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dashboard del Médico'),
+        title: const Text('Dashboard del Paciente'),
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance.collection('appointments').snapshots(),
@@ -25,15 +25,15 @@ class DashboardPage extends StatelessWidget {
 
           final upcomingAppointments = appointments.where((apt) {
             final data = apt.data() as Map<String, dynamic>?;
-            if (data != null && data.containsKey('date') && data['date'] is Timestamp) {
-              final aptTime = (data['date'] as Timestamp).toDate();
+            if (data != null && data.containsKey('startTime') && data['startTime'] is Timestamp) {
+              final aptTime = (data['startTime'] as Timestamp).toDate();
               return aptTime.isAfter(DateTime.now());
             }
             return false;
           }).length;
 
           return StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance.collection('users').where('role', isEqualTo: 'Paciente').snapshots(),
+            stream: FirebaseFirestore.instance.collection('users').where('role', isEqualTo: 'patient').snapshots(),
             builder: (context, userSnapshot) {
               if (userSnapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());

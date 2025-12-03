@@ -2,6 +2,8 @@ import 'package:doctor_appointment_app/firebase_options.dart';
 import 'package:doctor_appointment_app/routes/app_router.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() async {
   // Asegura que los bindings de Flutter estén inicializados.
@@ -10,6 +12,7 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await initializeDateFormatting('es_ES', null);
   runApp(const MyApp());
 }
 
@@ -33,6 +36,16 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
+      localizationsDelegates: [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: [
+        const Locale('en', ''), // English, no country code
+        const Locale('es', ''), // Spanish, no country code
+      ],
+      locale: const Locale('es', 'ES'),
       initialRoute: AppRoutes.authGate, // Correcto, mantenemos el AuthGate como ruta inicial
       onGenerateRoute: AppRouter.onGenerateRoute,
     );

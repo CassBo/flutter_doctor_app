@@ -12,26 +12,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String? _userRole;
-
-  @override
-  void initState() {
-    super.initState();
-    _fetchUserRole();
-  }
-
-  Future<void> _fetchUserRole() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-      if (userDoc.exists) {
-        setState(() {
-          _userRole = userDoc.data()?['role'];
-        });
-      }
-    }
-  }
-
   final List<Map<String, dynamic>> specialists = const [
     {'name': 'Cardiología', 'icon': FontAwesomeIcons.heartPulse},
     {'name': 'Dermatología', 'icon': FontAwesomeIcons.userDoctor},
@@ -45,7 +25,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = FirebaseAuth.instance.currentUser;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final isDoctor = _userRole == 'Médico';
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -89,14 +68,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _buildActionCard(
                     context,
-                    icon: isDoctor ? Icons.dashboard : Icons.calendar_month,
-                    title: isDoctor ? 'Ver Citas' : 'Agendar una Cita',
+                    icon: Icons.calendar_month,
+                    title: 'Agendar una Cita',
                     onTap: () {
-                      if (isDoctor) {
-                        Navigator.pushNamed(context, '/dashboard');
-                      } else {
-                        Navigator.pushNamed(context, AppRoutes.appointments);
-                      }
+                      Navigator.pushNamed(context, AppRoutes.appointments);
                     },
                   ),
                   const SizedBox(width: 16),

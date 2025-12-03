@@ -14,15 +14,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _ageController = TextEditingController();
   String? _selectedRole = 'Paciente';
+  String? _selectedSpecialty;
   bool _isLoading = false;
+  bool _isPasswordVisible = false;
+  bool _isConfirmPasswordVisible = false;
   final _auth = FirebaseAuth.instance;
+
+  final List<String> _specialties = [
+    'Cardiologia',
+    'Dermatologia',
+    'Pediatria',
+    'Neurología',
+    'Ortopedia',
+  ];
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _ageController.dispose();
     super.dispose();
   }
 
@@ -59,6 +76,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 48),
                 TextField(
+                  controller: _firstNameController,
+                  decoration: InputDecoration(
+                    labelText: 'Nombre(s)',
+                    prefixIcon: Icon(Icons.person_outline, color: colorScheme.primary),
+                    border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _lastNameController,
+                  decoration: InputDecoration(
+                    labelText: 'Apellido(s)',
+                    prefixIcon: Icon(Icons.person_outline, color: colorScheme.primary),
+                    border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _ageController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Edad',
+                    prefixIcon: Icon(Icons.cake_outlined, color: colorScheme.primary),
+                    border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
@@ -70,21 +115,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _passwordController,
-                  obscureText: true,
+                  obscureText: !_isPasswordVisible,
                   decoration: InputDecoration(
                     labelText: 'Contraseña',
                     prefixIcon: Icon(Icons.lock_outline, color: colorScheme.primary),
                     border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                    suffixIcon: IconButton(
+                      icon: Icon(_isPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _confirmPasswordController,
-                  obscureText: true,
+                  obscureText: !_isConfirmPasswordVisible,
                   decoration: InputDecoration(
                     labelText: 'Confirmar Contraseña',
                     prefixIcon: Icon(Icons.lock_reset_outlined, color: colorScheme.primary),
                     border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                    suffixIcon: IconButton(
+                      icon: Icon(_isConfirmPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () {
+                        setState(() {
+                          _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
+                        });
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -107,6 +168,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     });
                   },
                 ),
+                if (_selectedRole == 'Médico') ...[
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: _selectedSpecialty,
+                    decoration: InputDecoration(
+                      labelText: 'Especialidad',
+                      prefixIcon: Icon(Icons.medical_services_outlined, color: colorScheme.primary),
+                      border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                    ),
+                    items: _specialties
+                        .map((label) => DropdownMenuItem(
+                              child: Text(label),
+                              value: label,
+                            ))
+                        .toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedSpecialty = value;
+                      });
+                    },
+                  ),
+                ],
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: _isLoading ? null : _signUp,
@@ -149,6 +232,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    if (_selectedRole == 'Médico' && _selectedSpecialty == null) {
+      _showErrorSnackbar("Por favor, selecciona una especialidad.");
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     try {
@@ -157,10 +245,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _passwordController.text.trim(),
       );
 
-      await FirebaseFirestore.instance.collection('users').doc(userCredential.user!.uid).set({
+      final usersCollection = FirebaseFirestore.instance.collection('users');
+      
+      Map<String, dynamic> userData = {
         'email': _emailController.text.trim(),
-        'role': _selectedRole,
-      });
+        'role': _selectedRole == 'Médico' ? 'doctor' : 'patient',
+        'name': '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
+        'uid': userCredential.user!.uid,
+      };
+
+      if (_selectedRole == 'Médico') {
+        userData['specialty'] = _selectedSpecialty;
+      } else {
+        userData['age'] = int.tryParse(_ageController.text.trim()) ?? 0;
+      }
+
+      await usersCollection.doc(userCredential.user!.uid).set(userData);
 
     } on FirebaseAuthException catch (e) {
       String message;

@@ -2,6 +2,8 @@ import 'package:doctor_appointment_app/auth/auth_gate.dart';
 import 'package:doctor_appointment_app/main_layout.dart';
 import 'package:doctor_appointment_app/screens/appointments_screen.dart';
 import 'package:doctor_appointment_app/screens/dashboard_page.dart';
+import 'package:doctor_appointment_app/screens/doctor_appointments_screen.dart';
+import 'package:doctor_appointment_app/screens/doctor_dashboard_screen.dart';
 import 'package:doctor_appointment_app/screens/info_screen.dart';
 import 'package:doctor_appointment_app/screens/medical_advice_screen.dart';
 import 'package:doctor_appointment_app/screens/profile_screen.dart';
@@ -16,6 +18,8 @@ class AppRoutes {
   static const String medicalAdvice = '/medical-advice';
   static const String appointments = '/appointments';
   static const String dashboard = '/dashboard';
+  static const String doctorDashboard = '/doctor-dashboard';
+  static const String doctorAppointments = '/doctor-appointments';
 }
 
 class AppRouter {
@@ -37,6 +41,10 @@ class AppRouter {
         return MaterialPageRoute(builder: (_) => AppointmentsScreen());
       case AppRoutes.dashboard:
         return MaterialPageRoute(builder: (_) => const DashboardPage());
+      case AppRoutes.doctorDashboard:
+        return MaterialPageRoute(builder: (_) => DoctorDashboardScreen());
+      case AppRoutes.doctorAppointments:
+        return MaterialPageRoute(builder: (_) => DoctorAppointmentsScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

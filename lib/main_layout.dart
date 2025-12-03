@@ -1,10 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:doctor_appointment_app/home_screen.dart';
 import 'package:doctor_appointment_app/screens/appointments_screen.dart';
-import 'package:doctor_appointment_app/screens/dashboard_page.dart';
 import 'package:doctor_appointment_app/screens/messages_screen.dart';
 import 'package:doctor_appointment_app/screens/settings_screen.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 class MainLayout extends StatefulWidget {
@@ -16,25 +13,13 @@ class MainLayout extends StatefulWidget {
 
 class _MainLayoutState extends State<MainLayout> {
   int _selectedIndex = 0;
-  String? _userRole;
 
-  @override
-  void initState() {
-    super.initState();
-    _fetchUserRole();
-  }
-
-  Future<void> _fetchUserRole() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-      if (userDoc.exists) {
-        setState(() {
-          _userRole = userDoc.data()?['role'];
-        });
-      }
-    }
-  }
+  static final List<Widget> _widgetOptions = <Widget>[
+    HomeScreen(),
+    AppointmentsScreen(),
+    const MessagesScreen(),
+    const SettingsScreen(),
+  ];
 
   void _onItemTapped(int index) {
     setState(() {
@@ -44,18 +29,9 @@ class _MainLayoutState extends State<MainLayout> {
 
   @override
   Widget build(BuildContext context) {
-    final isDoctor = _userRole == 'Médico';
-
-    final List<Widget> widgetOptions = <Widget>[
-      isDoctor ? const DashboardPage() : HomeScreen(),
-      AppointmentsScreen(),
-      const MessagesScreen(),
-      const SettingsScreen(),
-    ];
-
     return Scaffold(
       body: Center(
-        child: widgetOptions.elementAt(_selectedIndex),
+        child: _widgetOptions.elementAt(_selectedIndex),
       ),
       bottomNavigationBar: BottomNavigationBar(
         items: const <BottomNavigationBarItem>[

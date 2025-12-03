@@ -1,3 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:doctor_appointment_app/models/user.dart';
+import 'package:doctor_appointment_app/screens/dashboard_page.dart';
+import 'package:doctor_appointment_app/screens/doctor_dashboard_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -181,16 +185,25 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await _auth.signInWithEmailAndPassword(
+      UserCredential userCredential = await _auth.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-      // Si el login es exitoso, puedes navegar a otra pantalla.
-      // Por ahora, solo mostraremos un mensaje.
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('¡Inicio de sesión exitoso!')),
         );
+
+        // Get user role and redirect
+        final userDoc = await FirebaseFirestore.instance.collection('users').doc(userCredential.user!.uid).get();
+        final user = AppUser.fromFirestore(userDoc);
+
+        if (user.role == UserRole.doctor) {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => DoctorDashboardScreen()));
+        } else {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => DashboardPage()));
+        }
       }
     } on FirebaseAuthException catch (e) {
       String message;

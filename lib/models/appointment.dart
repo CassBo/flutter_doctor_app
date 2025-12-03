@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class Appointment {
   final String? id;
   final String patientId;
+  final String patientName;
   final String doctorId;
   final DateTime startTime;
   final String reason;
@@ -10,6 +11,7 @@ class Appointment {
   Appointment({
     this.id,
     required this.patientId,
+    required this.patientName,
     required this.doctorId,
     required this.startTime,
     required this.reason,
@@ -21,6 +23,7 @@ class Appointment {
     return Appointment(
       id: doc.id,
       patientId: data['patientId'] ?? '',
+      patientName: data['patientName'] ?? '',
       doctorId: data['doctorId'] ?? '',
       startTime: (data['startTime'] as Timestamp).toDate(),
       reason: data['reason'] ?? '',
@@ -31,6 +34,7 @@ class Appointment {
   Map<String, dynamic> toFirestore() {
     return {
       'patientId': patientId,
+      'patientName': patientName,
       'doctorId': doctorId,
       'startTime': Timestamp.fromDate(startTime),
       'reason': reason,

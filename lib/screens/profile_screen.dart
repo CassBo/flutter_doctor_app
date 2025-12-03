@@ -11,7 +11,8 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
   final _ageController = TextEditingController();
   final _birthPlaceController = TextEditingController();
   final _ailmentsController = TextEditingController();
@@ -33,7 +34,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (userDoc.exists) {
         final userData = userDoc.data();
         setState(() {
-          _nameController.text = userData?['name'] ?? '';
+          _firstNameController.text = userData?['firstName'] ?? '';
+          _lastNameController.text = userData?['lastName'] ?? '';
           _ageController.text = userData?['age']?.toString() ?? '';
           _birthPlaceController.text = userData?['birthPlace'] ?? '';
           _ailmentsController.text =
@@ -53,7 +55,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             .collection('users')
             .doc(currentUser!.uid)
             .set({
-          'name': _nameController.text,
+          'firstName': _firstNameController.text,
+          'lastName': _lastNameController.text,
           'age': int.tryParse(_ageController.text) ?? 0,
           'birthPlace': _birthPlaceController.text,
           'ailments': ailments,
@@ -69,7 +72,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _ageController.dispose();
     _birthPlaceController.dispose();
     _ailmentsController.dispose();
@@ -90,8 +94,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Nombre Completo'),
+                controller: _firstNameController,
+                decoration: const InputDecoration(labelText: 'Nombre(s)'),
+                validator: (value) => value!.isEmpty ? 'Campo requerido' : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _lastNameController,
+                decoration: const InputDecoration(labelText: 'Apellido(s)'),
                 validator: (value) => value!.isEmpty ? 'Campo requerido' : null,
               ),
               const SizedBox(height: 16),
@@ -105,7 +115,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               TextFormField(
                 controller: _birthPlaceController,
                 decoration: const InputDecoration(labelText: 'Lugar de Nacimiento'),
-                validator: (value) => value!.isEmpty ? 'Campo requerido' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
