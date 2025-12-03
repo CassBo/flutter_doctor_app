@@ -1,5 +1,6 @@
 import 'package:doctor_appointment_app/home_screen.dart';
 import 'package:doctor_appointment_app/screens/appointments_screen.dart';
+import 'package:doctor_appointment_app/screens/dashboard_page.dart';
 import 'package:doctor_appointment_app/screens/messages_screen.dart';
 import 'package:doctor_appointment_app/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
@@ -14,8 +15,9 @@ class MainLayout extends StatefulWidget {
 class _MainLayoutState extends State<MainLayout> {
   int _selectedIndex = 0;
 
+  // Lista de páginas para la navegación inferior
   static final List<Widget> _widgetOptions = <Widget>[
-    HomeScreen(),
+    HomeScreen(), // La página de inicio correcta para el paciente
     AppointmentsScreen(),
     const MessagesScreen(),
     const SettingsScreen(),

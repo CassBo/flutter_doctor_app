@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:doctor_appointment_app/auth/login_or_register.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:doctor_appointment_app/routes/app_router.dart';
@@ -19,6 +20,15 @@ class _HomeScreenState extends State<HomeScreen> {
     {'name': 'Neurología', 'icon': FontAwesomeIcons.brain},
     {'name': 'Ortopedia', 'icon': FontAwesomeIcons.bone},
   ];
+
+  void _logout(BuildContext context) async {
+    await FirebaseAuth.instance.signOut();
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginOrRegister()),
+          (Route<dynamic> route) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,15 +61,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  GestureDetector(
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
-                    child: CircleAvatar(
-                      radius: 30,
-                      backgroundImage: user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
-                      child: user?.photoURL == null
-                          ? const Icon(Icons.person, size: 30)
-                          : null,
-                    ),
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
+                        child: CircleAvatar(
+                          radius: 30,
+                          backgroundImage: user?.photoURL != null ? NetworkImage(user!.photoURL!) : null,
+                          child: user?.photoURL == null
+                              ? const Icon(Icons.person, size: 30)
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      IconButton(
+                        icon: const Icon(Icons.logout, size: 30),
+                        onPressed: () => _logout(context),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -113,16 +132,45 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Center(
-                  child: Text('Próximamente: Lista de doctores destacados.'),
-                ),
-              )
+              StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance.collection('users').where('role', isEqualTo: 'doctor').snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    return const Center(child: Text('No hay doctores disponibles.'));
+                  }
+
+                  final doctors = snapshot.data!.docs;
+
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: doctors.length,
+                    itemBuilder: (context, index) {
+                      final doctor = doctors[index].data() as Map<String, dynamic>;
+                      final photoUrl = doctor['photoUrl'];
+                      final fullName = doctor['name'] ?? 'Nombre no disponible';
+
+                      return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 8.0),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            radius: 30,
+                            backgroundImage: photoUrl != null && photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
+                            child: photoUrl == null || photoUrl.isEmpty
+                                ? const Icon(Icons.person, size: 30)
+                                : null,
+                          ),
+                          title: Text(fullName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text(doctor['specialty'] ?? 'Especialidad no definida'),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ],
           ),
         ),
